@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý công việc Tết - Edit Mode</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #fdf5e6; display: flex; justify-content: center; padding: 20px; }
+        .container { width: 480px; background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        /* Header & Input */
+        .header { background-color: #d32f2f; color: white; text-align: center; padding: 20px; }
+        .header h2 { margin: 0; }
+        .input-group { display: flex; padding: 15px; gap: 8px; background: #fff; border-bottom: 1px solid #eee; }
+        input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        #add-btn { padding: 0 20px; background-color: #ff9800; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        /* List Section */
+        #todo-list { padding: 15px; }
+        .todo-item { 
+            background: #fffaf0; border-left: 5px solid #ff9800; 
+            padding: 12px; margin-bottom: 10px; border-radius: 8px; 
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .todo-item.completed { background-color: #e8f5e9; border-left-color: #4caf50; }
+        .todo-item.completed .task-text { text-decoration: line-through; color: #888; }
+
+        .content-left { display: flex; align-items: center; flex: 1; cursor: pointer; }
+        
+        /* Edit Input trong danh sách */
+        .edit-input { width: 90%; padding: 5px; border: 1px solid #ff9800; border-radius: 4px; outline: none; }
+
+        /* Nhóm nút bấm */
+        .action-btns { display: flex; gap: 5px; margin-left: 10px; }
+        .btn { border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        .edit-btn { background: #e3f2fd; color: #1976d2; }
+        .delete-btn { background: #ffeded; color: #d32f2f; }
+        
+        .footer { padding: 15px; font-size: 11px; color: #888; text-align: center; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>Công việc chuẩn bị Tết</h2>
+        <p>Enter để lưu • Esc để hủy • Click để xong</p>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="todo-input" placeholder="Nhập công việc mới...">
+        <button id="add-btn">Thêm</button>
+    </div>
+
+    <div id="todo-list"></div>
+
+    <div class="footer">Dữ liệu tự động lưu vào localStorage</div>
+</div>
+
+<script>
+    let myTodos = JSON.parse(localStorage.getItem("myTodos")) || [
+        { id: 1, task: "Mua bánh chưng", done: false },
+        { id: 2, task: "Dọn nhà đón Tết", done: false }
+    ];
+    
+    // Biến lưu ID của công việc đang được sửa
+    let editingId = null;
+
+    function saveToStorage() {
+        localStorage.setItem("myTodos", JSON.stringify(myTodos));
+    }
+
+    function renderTodos() {
+        const listContainer = document.getElementById('todo-list');
+        listContainer.innerHTML = "";
+
+        myTodos.forEach(item => {
+            const div = document.createElement('div');
+            div.className = `todo-item ${item.done ? 'completed' : ''}`;
+
+            if (editingId === item.id) {
+                // CHẾ ĐỘ CHỈNH SỬA
+                div.innerHTML = `
+                    <input type="text" class="edit-input" id="input-edit-${item.id}" value="${item.task}">
+                    <div class="action-btns">
+                        <small style="color: #888">Enter để lưu</small>
+                    </div>
+                `;
+                // Đợi render xong rồi focus và select text
+                setTimeout(() => {
+                    const inputEdit = document.getElementById(`input-edit-${item.id}`);
+                    inputEdit.focus();
+                    inputEdit.select();
+                    
+                    // Bắt sự kiện bàn phím cho ô input edit
+                    inputEdit.onkeydown = (e) => {
+                        if (e.key === 'Enter') saveEdit(item.id, inputEdit.value);
+                        if (e.key === 'Escape') cancelEdit();
+                    };
+                    // Lưu khi click ra ngoài (Blur) - tùy chọn
+                    inputEdit.onblur = () => cancelEdit();
+                }, 0);
+
+            } else {
+                // CHẾ ĐỘ HIỂN THỊ
+                div.innerHTML = `
+                    <div class="content-left" onclick="toggleDone(${item.id})">
+                        <span style="margin-right: 10px">${item.done ? '✅' : '🌸'}</span>
+                        <span class="task-text">${item.task}</span>
+                    </div>
+                    <div class="action-btns">
+                        <button class="btn edit-btn" onclick="startEdit(${item.id})">✏️ Sửa</button>
+                        <button class="btn delete-btn" onclick="deleteTodo(${item.id})">🗑️ Xóa</button>
+                    </div>
+                `;
+            }
+            listContainer.appendChild(div);
+        });
+    }
+
+
+    function startEdit(id) {
+        editingId = id; // Đánh dấu ID đang sửa
+        renderTodos();
+    }
+
+    function cancelEdit() {
+        editingId = null;
+        renderTodos();
+    }
+
+    function saveEdit(id, newValue) {
+        const val = newValue.trim();
+        if (val === "") {
+            alert("Tên công việc không được để trống!");
+            return;
+        }
+        myTodos = myTodos.map(t => t.id === id ? { ...t, task: val } : t);
+        editingId = null;
+        saveToStorage();
+        renderTodos();
+    }
+
+    function toggleDone(id) {
+        if (editingId) return; // Không cho toggle khi đang sửa
+        myTodos = myTodos.map(t => t.id === id ? { ...t, done: !t.done } : t);
+        saveToStorage();
+        renderTodos();
+    }
+
+    function deleteTodo(id) {
+        const task = myTodos.find(t => t.id === id).task;
+        if (confirm(`Xóa công việc: "${task}"?`)) {
+            myTodos = myTodos.filter(t => t.id !== id);
+            saveToStorage();
+            renderTodos();
+        }
+    }
+
+    function addTodo() {
+        const input = document.getElementById('todo-input');
+        const val = input.value.trim();
+        if (val) {
+            myTodos.push({ id: Date.now(), task: val, done: false });
+            saveToStorage();
+            renderTodos();
+            input.value = "";
+        }
+    }
+
+    // Khởi tạo sự kiện
+    document.getElementById('add-btn').onclick = addTodo;
+    document.getElementById('todo-input').onkeydown = (e) => { if (e.key === 'Enter') addTodo(); };
+    
+    // Lần render đầu tiên
+    renderTodos();
+</script>
+
+</body>
+</html> 

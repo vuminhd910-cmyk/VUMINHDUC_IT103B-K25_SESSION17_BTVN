@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+     <style>
+    .todo-item { cursor: pointer; padding: 10px; margin: 5px; border-radius: 10px; border-left: 5px solid orange; background: #fffaf0; transition: 0.3s; }
+    /* Style khi đã hoàn thành */
+    .todo-item.completed { background-color: #e8f5e9; border-left-color: #4caf50; text-decoration: line-through; color: #888; }
+    .status-icon { margin-right: 10px; }
+</style>
+</head>
+<body>
+    <script src="./btvn2.js"></script>
+
+<div class="container">
+    <div class="header" style="background: #d32f2f; color: white; padding: 20px; text-align: center;">
+        <h2>Công việc chuẩn bị Tết</h2>
+        <p>Click để đánh dấu hoàn thành</p>
+    </div>
+    <div id="todo-list"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý công việc Tết - Full Features</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #fdf5e6; display: flex; justify-content: center; padding: 20px; }
+        .container { width: 450px; background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        /* Header */
+        .header { background-color: #d32f2f; color: white; text-align: center; padding: 20px; }
+        .header h2 { margin: 0; font-size: 22px; }
+        .header p { margin: 5px 0 0; font-size: 13px; opacity: 0.9; }
+
+        /* Input Section */
+        .input-group { display: flex; padding: 15px; gap: 8px; background: #fff; border-bottom: 1px solid #eee; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; transition: 0.3s; }
+        input:focus { border-color: #ff9800; box-shadow: 0 0 5px rgba(255,152,0,0.3); }
+        #add-btn { padding: 0 20px; background-color: #ff9800; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        #add-btn:hover { background-color: #e68a00; }
+
+        /* List Section */
+        #todo-list { padding: 15px; min-height: 100px; }
+        .todo-item { 
+            background: #fffaf0; border-left: 5px solid #ff9800; 
+            padding: 12px; margin-bottom: 10px; border-radius: 8px; 
+            display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; transition: 0.2s;
+        }
+        .todo-item:hover { transform: translateX(5px); }
+        
+        /* Style khi đã xong */
+        .todo-item.completed { background-color: #e8f5e9; border-left-color: #4caf50; opacity: 0.7; }
+        .todo-item.completed .task-text { text-decoration: line-through; color: #888; }
+
+        .content-left { display: flex; align-items: center; flex: 1; }
+        .icon { margin-right: 10px; }
+
+        /* Nút Xóa */
+        .delete-btn { 
+            background: #ffeded; color: #d32f2f; border: 1px solid #ffcdd2; 
+            padding: 5px 10px; border-radius: 5px; cursor: pointer; 
+            font-size: 12px; transition: 0.3s;
+        }
+        .delete-btn:hover { background: #d32f2f; color: white; }
+
+        .footer { padding: 15px; font-size: 11px; color: #888; text-align: center; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>Công việc chuẩn bị Tết</h2>
+        <p>Click để xong • Nút Xóa để gỡ bỏ</p>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="todo-input" placeholder="Nhập công việc mới...">
+        <button id="add-btn">Thêm</button>
+    </div>
+
+    <div id="todo-list"></div>
+
+    <div class="footer">
+        Dữ liệu được lưu trữ an toàn trong localStorage
+    </div>
+</div>
+
+<script>
+    const initialTodos = [
+        { id: 1, task: "Mua bánh chưng", done: false },
+        { id: 2, task: "Dọn nhà đón Tết", done: false },
+        { id: 3, task: "Gói bánh chưng", done: false }
+    ];
+
+    let myTodos = [];
+
+    // --- CÁC HÀM XỬ LÝ DỮ LIỆU ---
+
+    function saveToStorage() {
+        localStorage.setItem("myTodos", JSON.stringify(myTodos));
+    }
+
+    function renderTodos() {
+        const listContainer = document.getElementById('todo-list');
+        listContainer.innerHTML = "";
+
+        myTodos.forEach(item => {
+            const div = document.createElement('div');
+            div.className = `todo-item ${item.done ? 'completed' : ''}`;
+            
+            div.innerHTML = `
+                <div class="content-left" onclick="toggleDone(${item.id})">
+                    <span class="icon">${item.done ? '✅' : '🌸'}</span>
+                    <span class="task-text">${item.task}</span>
+                </div>
+                <button class="delete-btn" onclick="deleteTodo(${item.id})">Xóa 🗑️</button>
+            `;
+            listContainer.appendChild(div);
+        });
+    }
+
+   
+    // 1. Thêm mới
+    function addTodo() {
+        const input = document.getElementById('todo-input');
+        const content = input.value.trim();
+
+        if (content) {
+            myTodos.push({ id: Date.now(), task: content, done: false });
+            saveToStorage();
+            renderTodos();
+            input.value = "";
+            input.focus();
+        }
+    }
+
+    // 2. Đổi trạng thái (Toggle)
+    function toggleDone(id) {
+        myTodos = myTodos.map(item => 
+            item.id === id ? { ...item, done: !item.done } : item
+        );
+        saveToStorage();
+        renderTodos();
+    }
+
+    // 3. Xóa công việc
+    function deleteTodo(id) {
+        // Tìm tên công việc để hiển thị trong thông báo confirm
+        const todoToDelete = myTodos.find(item => item.id === id);
+        
+        const isConfirmed = window.confirm(`Bạn có chắc chắn muốn xóa công việc: "${todoToDelete.task}" không?`);
+
+        if (isConfirmed) {
+            // Lọc bỏ công việc có ID tương ứng
+            myTodos = myTodos.filter(item => item.id !== id);
+            saveToStorage();
+            renderTodos();
+        }
+    }
+    window.onload = function() {
+        const data = localStorage.getItem("myTodos");
+        
+        if (data) {
+            myTodos = JSON.parse(data);
+        } else {
+            myTodos = initialTodos;
+            saveToStorage();
+        }
+
+        renderTodos();
+
+      
+        document.getElementById('add-btn').onclick = addTodo;
+        document.getElementById('todo-input').onkeypress = (e) => {
+            if (e.key === 'Enter') addTodo();
+        };
+    };
+</script>
+
+</body>
+</html> 

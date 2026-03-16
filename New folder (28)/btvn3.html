@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý công việc Tết</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #fdf5e6; display: flex; justify-content: center; padding: 20px; }
+        .container { width: 400px; background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        /* Header */
+        .header { background-color: #d32f2f; color: white; text-align: center; padding: 20px; }
+        .header h2 { margin: 0; font-size: 22px; }
+        .header p { margin: 5px 0 0; font-size: 14px; opacity: 0.9; }
+
+        /* Input Section */
+        .input-group { display: flex; padding: 15px; gap: 8px; background: #fff; border-bottom: 1px solid #eee; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        input:focus { border-color: #ffa500; }
+        button { padding: 0 20px; background-color: #ff9800; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #e68a00; }
+
+        /* List Section */
+        #todo-list { padding: 15px; min-height: 200px; }
+        .todo-item { background: #fffaf0; border-left: 5px solid #ff9800; padding: 12px; margin-bottom: 10px; border-radius: 8px; display: flex; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .icon { margin-right: 10px; color: #ff6b6b; }
+
+        /* Footer */
+        .footer { padding: 15px; font-size: 11px; color: #888; text-align: center; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>Công việc chuẩn bị Tết</h2>
+        <p>Thêm công việc mới & Lưu trữ tự động</p>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="todo-input" placeholder="Nhập công việc mới...">
+        <button id="add-btn">Thêm</button>
+    </div>
+
+    <div id="todo-list">
+        </div>
+
+    <div class="footer">
+        Mọi thay đổi được lưu tự động vào localStorage • Refresh để kiểm tra
+    </div>
+</div>
+
+<script>
+    // 1. Dữ liệu khởi tạo
+    const initialTodos = [
+        { id: 1, task: "Mua bánh chưng", done: false },
+        { id: 2, task: "Dọn nhà đón Tết", done: false }
+    ];
+
+    let myTodos = [];
+
+    // 2. Hàm hiển thị danh sách ra màn hình
+    function renderTodos() {
+        const listContainer = document.getElementById('todo-list');
+        listContainer.innerHTML = ""; // Xóa danh sách cũ
+
+        myTodos.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'todo-item';
+            div.innerHTML = `
+                <span class="icon">🌸</span>
+                <span class="task-text">${item.task}</span>
+            `;
+            listContainer.appendChild(div);
+        });
+    }
+
+    // 3. Hàm thêm công việc mới
+    function addTodo() {
+        const input = document.getElementById('todo-input');
+        const content = input.value.trim();
+
+        if (content !== "") {
+            const newTodo = {
+                id: Date.now(), // Tạo ID duy nhất bằng thời gian
+                task: content,
+                done: false
+            };
+
+            myTodos.push(newTodo); // Thêm vào mảng
+            
+            // Lưu vào localStorage (chuyển mảng thành chuỗi JSON)
+            localStorage.setItem("myTodos", JSON.stringify(myTodos));
+
+            renderTodos(); // Cập nhật giao diện
+            input.value = ""; // Xóa ô nhập
+            input.focus();    // Để lại con trỏ chuột vào ô nhập
+        }
+    }
+
+    // 4. Xử lý khi trang web khởi động
+    window.onload = function() {
+        // Lấy dữ liệu từ localStorage
+        const dataFromStorage = localStorage.getItem("myTodos");
+
+        if (dataFromStorage) {
+            // Nếu đã có dữ liệu trong máy người dùng thì dùng dữ liệu đó
+            myTodos = JSON.parse(dataFromStorage);
+        } else {
+            // Nếu chưa có (lần đầu mở web) thì dùng mảng mặc định và lưu luôn
+            myTodos = initialTodos;
+            localStorage.setItem("myTodos", JSON.stringify(myTodos));
+        }
+
+        renderTodos();
+
+        // Gán sự kiện Click cho nút Thêm
+        document.getElementById('add-btn').onclick = addTodo;
+
+        // Gán sự kiện phím Enter cho ô Input
+        document.getElementById('todo-input').onkeypress = function(e) {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        };
+    };
+</script>
+
+</body>
+</html> 
